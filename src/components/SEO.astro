@@ -1,4 +1,5 @@
 ---
+import { getOgImageMeta } from '../utils/ogImage';
 interface Props {
   title: string;
   description: string;
@@ -38,6 +39,7 @@ const siteData = {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const socialImageURL = new URL(image, Astro.url);
+const ogImageMeta = getOgImageMeta(image);
 const siteName = siteData.title;
 
 // Organization / WebSite Info
@@ -196,18 +198,22 @@ if (type === 'article' && article) {
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content={type} />
-<meta property="og:url" content={Astro.url} />
+<meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={socialImageURL} />
+<meta property="og:image:secure_url" content={socialImageURL} />
+<meta property="og:image:type" content={ogImageMeta.type} />
+<meta property="og:image:width" content={String(ogImageMeta.width)} />
+<meta property="og:image:height" content={String(ogImageMeta.height)} />
 <meta property="og:site_name" content={siteName} />
 
 <!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={Astro.url} />
-<meta property="twitter:title" content={title} />
-<meta property="twitter:description" content={description} />
-<meta property="twitter:image" content={socialImageURL} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={canonicalURL} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={socialImageURL} />
 <meta name="twitter:site" content="@mizucer" />
 <meta name="twitter:creator" content="@mizucer" />
 

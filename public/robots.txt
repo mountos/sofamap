@@ -27,6 +27,18 @@ Disallow: /
 User-agent: GPTBot
 Disallow: /
 
+# ------------------------------------------------------------------------------
+# Social Media Link Preview Crawlers (Facebook / Meta / X / LINE)
+# ------------------------------------------------------------------------------
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Facebot
+Allow: /
+
+User-agent: meta-externalfetcher
+Allow: /
+
 User-agent: meta-externalagent
 Disallow: /
 
