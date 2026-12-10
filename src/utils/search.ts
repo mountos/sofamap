@@ -32,7 +32,7 @@ export async function buildSearchIndex(targetLang?: string): Promise<Response> {
 
   const filtered = targetLang && targetLang !== 'all'
     ? posts.filter(post => {
-        const postLang = (post.data.lang || 'zh-tw').toLowerCase();
+        const langMatch = post.id.match(/index\.([a-z]{2})(\.mdx?)?$/); const postLang = (langMatch ? langMatch[1] : 'zh-tw').toLowerCase();
         const lang = (postLang === 'zh' || postLang === 'zh-hant') ? 'zh-tw' : postLang;
         return lang === targetLang;
       })
@@ -42,7 +42,7 @@ export async function buildSearchIndex(targetLang?: string): Promise<Response> {
     const slug = post.id.replace(/\.mdx?$/, '').replace(/\/index(\.[a-z]{2})?$/, '');
     const description = (post.data.description || '').trim();
     const excerpt = description || cleanMarkdown(post.body || '').substring(0, 160);
-    const postLang = (post.data.lang || 'zh-tw').toLowerCase();
+    const langMatch = post.id.match(/index\.([a-z]{2})(\.mdx?)?$/); const postLang = (langMatch ? langMatch[1] : 'zh-tw').toLowerCase();
     const lang = (postLang === 'zh' || postLang === 'zh-hant') ? 'zh-tw' : postLang;
 
     return {
