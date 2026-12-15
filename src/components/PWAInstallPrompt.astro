@@ -57,24 +57,26 @@
     </svg>
   </a>
   
-  <!-- Buy Me a Coffee -->
-  <a
-    href="https://buymeacoffee.com/mountos"
-    id="pwa-coffee-btn"
+  <!-- Share Page -->
+  <button
+    type="button"
+    id="pwa-share-btn"
     class="pwa-float-btn show"
-    target="_blank"
-    rel="nofollow noopener noreferrer"
-    aria-label="請喝一杯咖啡"
-    title="請喝一杯咖啡"
+    aria-label="分享此頁"
+    title="分享此頁"
   >
-    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
-      <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
-      <line x1="6" y1="1" x2="6" y2="4"></line>
-      <line x1="10" y1="1" x2="10" y2="4"></line>
-      <line x1="14" y1="1" x2="14" y2="4"></line>
+    <svg class="pwa-share-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="18" cy="5" r="3"></circle>
+      <circle cx="6" cy="12" r="3"></circle>
+      <circle cx="18" cy="19" r="3"></circle>
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
     </svg>
-  </a>
+    <svg class="pwa-check-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="pwa-share-toast" class="pwa-share-toast" role="status" aria-live="polite"></span>
+  </button>
   
   <!-- Scroll to Top -->
   <button id="pwa-top-btn" class="pwa-float-btn hidden" aria-label="Scroll to Top">
@@ -280,6 +282,7 @@
   }
 
   .pwa-float-btn {
+    position: relative;
     width: 48px;
     height: 48px;
     border-radius: 50%;
@@ -327,6 +330,48 @@
     transform: scale(0.95);
   }
 
+  #pwa-share-btn .pwa-check-icon {
+    display: none;
+  }
+
+  #pwa-share-btn.is-copied .pwa-share-icon {
+    display: none;
+  }
+
+  #pwa-share-btn.is-copied .pwa-check-icon {
+    display: block;
+  }
+
+  #pwa-share-btn.is-copied {
+    background: #10b981;
+    color: #fff;
+    border-color: transparent;
+  }
+
+  .pwa-share-toast {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%) translateX(6px);
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  #pwa-share-btn.is-copied .pwa-share-toast {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+
   /* Hide element helper */
   .hidden {
     display: none !important;
@@ -363,6 +408,80 @@
       const topBtn = document.getElementById('pwa-top-btn');
 
       // --- 1. Floating Buttons Logic ---
+      const shareBtn = document.getElementById('pwa-share-btn');
+      if (shareBtn) {
+        const htmlLang = (document.documentElement.lang || '').toLowerCase();
+        let shareLabels = { label: '分享此頁', copied: '已複製連結' };
+        if (htmlLang.startsWith('en')) {
+          shareLabels = { label: 'Share this page', copied: 'Link copied' };
+        } else if (htmlLang.startsWith('ja')) {
+          shareLabels = { label: 'このページを共有', copied: 'リンクをコピーしました' };
+        } else if (htmlLang.includes('hans') || htmlLang === 'zh-cn' || htmlLang === 'zh-sg') {
+          shareLabels = { label: '分享此页', copied: '已复制链接' };
+        }
+
+        if (!shareBtn.dataset.copiedText) {
+          shareBtn.setAttribute('aria-label', shareLabels.label);
+          shareBtn.setAttribute('title', shareLabels.label);
+        }
+
+        if (!shareBtn._shareInitialized) {
+          shareBtn._shareInitialized = true;
+          const copyUrlFallback = (text) => {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+              document.execCommand('copy');
+            } finally {
+              document.body.removeChild(textarea);
+            }
+          };
+
+          const showCopiedFeedback = () => {
+            const toast = shareBtn.querySelector('#pwa-share-toast');
+            if (toast) {
+              toast.textContent = shareBtn.dataset.copiedText || shareLabels.copied;
+            }
+            shareBtn.classList.add('is-copied');
+            if (shareBtn._toastTimer) clearTimeout(shareBtn._toastTimer);
+            shareBtn._toastTimer = setTimeout(() => {
+              shareBtn.classList.remove('is-copied');
+            }, 2000);
+          };
+
+          shareBtn.addEventListener('click', async () => {
+            const url = window.location.href;
+            const title = document.title;
+            const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+            if (isMobile && typeof navigator.share === 'function') {
+              try {
+                await navigator.share({ title, url });
+                return;
+              } catch (err) {
+                if (err && err.name === 'AbortError') return;
+              }
+            }
+
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(url);
+              } else {
+                copyUrlFallback(url);
+              }
+              showCopiedFeedback();
+            } catch {
+              copyUrlFallback(url);
+              showCopiedFeedback();
+            }
+          });
+        }
+      }
       if (topBtn) {
         const handleScroll = () => {
           if (window.scrollY > 300) {
@@ -470,7 +589,11 @@
     };
 
     // Load on DOMContentLoaded
-    document.addEventListener('DOMContentLoaded', initPWA);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initPWA);
+    } else {
+      initPWA();
+    }
     document.addEventListener('astro:page-load', initPWA);
 
     // Support Astro View Transitions (re-run logic after navigation)
